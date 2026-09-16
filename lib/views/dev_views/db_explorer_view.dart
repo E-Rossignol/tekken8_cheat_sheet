@@ -131,166 +131,166 @@ class _DBExplorerViewState extends State<DBExplorerView> {
   /// @param currentValue current value of the cell
   /// @return Future<void>
   Future<void> _editCell(
-   String table,
-   String pkColumn,
-   dynamic pkValue,
-   String column,
-   dynamic currentValue,
+    String table,
+    String pkColumn,
+    dynamic pkValue,
+    String column,
+    dynamic currentValue,
   ) async {
-   final controller = TextEditingController(text: currentValue?.toString() ?? '');
-   final ok = await showDialog<bool>(
-     context: context,
-     builder: (ctx) => AlertDialog(
-       title: Text('Éditer: $column'),
-       content: TextField(
-         controller: controller,
-         decoration: InputDecoration(
-           hintText: 'Nouvelle valeur',
-           border: OutlineInputBorder(),
-         ),
-         maxLines: null,
-       ),
-       actions: [
-         TextButton(
-           onPressed: () => Navigator.of(ctx).pop(false),
-           child: const Text('Annuler'),
-         ),
-         TextButton(
-           onPressed: () => Navigator.of(ctx).pop(true),
-           child: const Text('Sauvegarder'),
-         ),
-       ],
-     ),
-   );
-   if (ok != true) return;
-   try {
-     // Déterminer le type de la colonne pour la conversion
-     final colInfo = _columnInfo.firstWhere(
-       (c) => c['name'] == column,
-       orElse: () => {'type': 'TEXT'},
-     );
-     final type = (colInfo['type'] as String).toUpperCase();
-     dynamic newValue = controller.text;
-     if (type.contains('INTEGER')) {
-       newValue = int.tryParse(controller.text);
-     } else if (type.contains('REAL')) {
-       newValue = double.tryParse(controller.text);
-     }
-     await _db.updateCell(table, pkColumn, pkValue, column, newValue);
-     ScaffoldMessenger.of(context).showSnackBar(
-       const SnackBar(
-         content: Text('Valeur mise à jour'),
-         duration: Duration(seconds: 2),
-       ),
-     );
-     if (_selectedTable != null) await _loadTable(_selectedTable!);
-   } catch (e) {
-     ScaffoldMessenger.of(context).showSnackBar(
-       SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
-     );
-   }
+    final controller = TextEditingController(
+      text: currentValue?.toString() ?? '',
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Éditer: $column'),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: 'Nouvelle valeur',
+            border: OutlineInputBorder(),
+          ),
+          maxLines: null,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sauvegarder'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      // Déterminer le type de la colonne pour la conversion
+      final colInfo = _columnInfo.firstWhere(
+        (c) => c['name'] == column,
+        orElse: () => {'type': 'TEXT'},
+      );
+      final type = (colInfo['type'] as String).toUpperCase();
+      dynamic newValue = controller.text;
+      if (type.contains('INTEGER')) {
+        newValue = int.tryParse(controller.text);
+      } else if (type.contains('REAL')) {
+        newValue = double.tryParse(controller.text);
+      }
+      await _db.updateCell(table, pkColumn, pkValue, column, newValue);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Valeur mise à jour'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      if (_selectedTable != null) await _loadTable(_selectedTable!);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
+      );
+    }
   }
 
   /// Add a new column to the selected table.
   /// @return Future<void>
   Future<void> _addColumn() async {
-   if (_selectedTable == null) return;
-   final nameController = TextEditingController();
-   final defaultController = TextEditingController();
-   String selectedType = 'TEXT';
-   final types = ['TEXT', 'INTEGER', 'REAL', 'BLOB'];
+    if (_selectedTable == null) return;
+    final nameController = TextEditingController();
+    final defaultController = TextEditingController();
+    String selectedType = 'TEXT';
+    final types = ['TEXT', 'INTEGER', 'REAL', 'BLOB'];
 
-   final ok = await showDialog<bool>(
-     context: context,
-     builder: (ctx) => StatefulBuilder(
-       builder: (ctx, setState) => AlertDialog(
-         title: const Text('Ajouter une colonne'),
-         content: SingleChildScrollView(
-           child: Column(
-             mainAxisSize: MainAxisSize.min,
-             crossAxisAlignment: CrossAxisAlignment.stretch,
-             children: [
-               TextField(
-                 controller: nameController,
-                 decoration: InputDecoration(
-                   labelText: 'Nom de la colonne',
-                   border: OutlineInputBorder(),
-                 ),
-               ),
-               const SizedBox(height: 12),
-               DropdownButtonFormField<String>(
-                 value: selectedType,
-                 decoration: InputDecoration(
-                   labelText: 'Type',
-                   border: OutlineInputBorder(),
-                 ),
-                 items: types
-                     .map((t) => DropdownMenuItem(
-                           value: t,
-                           child: Text(t),
-                         ))
-                     .toList(),
-                 onChanged: (val) {
-                   if (val != null) {
-                     setState(() => selectedType = val);
-                   }
-                 },
-               ),
-               const SizedBox(height: 12),
-               TextField(
-                 controller: defaultController,
-                 decoration: InputDecoration(
-                   labelText: 'Valeur par défaut (optionnel)',
-                   border: OutlineInputBorder(),
-                 ),
-               ),
-             ],
-           ),
-         ),
-         actions: [
-           TextButton(
-             onPressed: () => Navigator.of(ctx).pop(false),
-             child: const Text('Annuler'),
-           ),
-           TextButton(
-             onPressed: () => Navigator.of(ctx).pop(true),
-             child: const Text('Ajouter'),
-           ),
-         ],
-       ),
-     ),
-   );
-   if (ok != true) return;
-   if (nameController.text.isEmpty) {
-     ScaffoldMessenger.of(context).showSnackBar(
-       const SnackBar(
-         content: Text('Le nom de la colonne est requis'),
-         backgroundColor: Colors.red,
-       ),
-     );
-     return;
-   }
-   try {
-     final defaultValue =
-         defaultController.text.isEmpty ? null : defaultController.text;
-     await _db.addColumn(
-       _selectedTable!,
-       nameController.text,
-       selectedType,
-       defaultValue,
-     );
-     ScaffoldMessenger.of(context).showSnackBar(
-       SnackBar(
-         content: Text('Colonne "${nameController.text}" ajoutée'),
-         duration: const Duration(seconds: 2),
-       ),
-     );
-     if (_selectedTable != null) await _loadTable(_selectedTable!);
-   } catch (e) {
-     ScaffoldMessenger.of(context).showSnackBar(
-       SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
-     );
-   }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Ajouter une colonne'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: InputDecoration(
+                    labelText: 'Nom de la colonne',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selectedType,
+                  decoration: InputDecoration(
+                    labelText: 'Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: types
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => selectedType = val);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: defaultController,
+                  decoration: InputDecoration(
+                    labelText: 'Valeur par défaut (optionnel)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Ajouter'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    if (nameController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le nom de la colonne est requis'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    try {
+      final defaultValue = defaultController.text.isEmpty
+          ? null
+          : defaultController.text;
+      await _db.addColumn(
+        _selectedTable!,
+        nameController.text,
+        selectedType,
+        defaultValue,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Colonne "${nameController.text}" ajoutée'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      if (_selectedTable != null) await _loadTable(_selectedTable!);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
+      );
+    }
   }
 
   /// Reset the entire database by deleting the file and reinitializing.
@@ -618,7 +618,7 @@ class _DBExplorerViewState extends State<DBExplorerView> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: customAppBar(PageType.defaultDB, null, context),
+      appBar: customAppBar(PageType.dev, null, context),
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [

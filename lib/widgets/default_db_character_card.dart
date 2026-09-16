@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/helper.dart';
 
 class DefaultDbCharacterCard extends StatefulWidget {
@@ -10,10 +9,12 @@ class DefaultDbCharacterCard extends StatefulWidget {
     required this.onUpdate,
     required this.onDelete,
     required this.onImport,
+    required this.isGod,
   });
 
   final String name;
   final bool isLocal;
+  final bool isGod;
   final Function onUpdate;
   final Function onDelete;
   final Function onImport;
@@ -23,26 +24,9 @@ class DefaultDbCharacterCard extends StatefulWidget {
 }
 
 class _DefaultDbCharacterCardState extends State<DefaultDbCharacterCard> {
-  bool isGod = false;
-
   @override
   void initState() {
     super.initState();
-    checkIsGod();
-  }
-
-  Future<void> checkIsGod() async {
-    var prefs = await SharedPreferences.getInstance();
-    var tmpIsGod = prefs.getBool('isGOD');
-    if (tmpIsGod == true) {
-      setState(() {
-        isGod = true;
-      });
-    } else {
-      setState(() {
-        isGod = false;
-      });
-    }
   }
 
   @override
@@ -87,7 +71,7 @@ class _DefaultDbCharacterCardState extends State<DefaultDbCharacterCard> {
                   ),
                 ),
                 widget.isLocal
-                    ? isGod
+                    ? widget.isGod
                           ? IconButton(
                               icon: Icon(
                                 Icons.arrow_circle_right_outlined,
@@ -106,7 +90,7 @@ class _DefaultDbCharacterCardState extends State<DefaultDbCharacterCard> {
                             },
                             icon: Icon(Icons.upload, color: Colors.green),
                           ),
-                          isGod
+                          widget.isGod
                               ? IconButton(
                                   onPressed: () async {
                                     await widget.onDelete(widget.name);

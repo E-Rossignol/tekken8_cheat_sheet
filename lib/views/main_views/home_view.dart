@@ -286,7 +286,7 @@ class _HomeViewState extends State<HomeView> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const ExportDbView(),
+                            builder: (_) => const ExportDbView(isGod: false),
                           ),
                         );
                       },
@@ -309,10 +309,7 @@ class _HomeViewState extends State<HomeView> {
                                   labelText: 'Password',
                                 ),
                                 onSubmitted: (value) async {
-                                  var prefs =
-                                      await SharedPreferences.getInstance();
                                   if (value == '2563') {
-                                    prefs.setBool('isGOD', true);
                                     Navigator.of(context).pop();
                                     Navigator.push(
                                       context,

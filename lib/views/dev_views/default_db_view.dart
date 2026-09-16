@@ -17,7 +17,7 @@ class DefaultDBView extends StatelessWidget {
       end: Alignment.bottomRight,
     );
     return Scaffold(
-      appBar: customAppBar(PageType.defaultDB, null, context),
+      appBar: customAppBar(PageType.dev, null, context),
       body: Stack(
         children: [
           Container(

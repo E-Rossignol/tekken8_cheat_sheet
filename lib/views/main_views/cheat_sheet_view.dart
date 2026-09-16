@@ -444,7 +444,7 @@ class _CheatSheetViewState extends State<CheatSheetView> {
     );
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: customAppBar(PageType.dbBrowser, widget.characterName, context),
+      appBar: customAppBar(PageType.dev, widget.characterName, context),
       body: Container(
         decoration: BoxDecoration(gradient: bg),
         padding: const EdgeInsets.all(24),

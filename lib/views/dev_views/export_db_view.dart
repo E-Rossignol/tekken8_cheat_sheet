@@ -6,7 +6,9 @@ import '../../models/page_type_model.dart';
 import '../../widgets/custom_appbar.dart';
 
 class ExportDbView extends StatefulWidget {
-  const ExportDbView({super.key});
+  const ExportDbView({super.key, required this.isGod});
+
+  final bool isGod;
 
   @override
   State<ExportDbView> createState() => _ExportDbViewState();
@@ -74,7 +76,7 @@ class _ExportDbViewState extends State<ExportDbView> {
       end: Alignment.bottomRight,
     );
     return Scaffold(
-      appBar: customAppBar(PageType.defaultDB, null, context),
+      appBar: customAppBar(PageType.dev, null, context),
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -114,6 +116,7 @@ class _ExportDbViewState extends State<ExportDbView> {
                                       onDelete: deleteCharacter,
                                       onImport: importCharacter,
                                       onUpdate: updateCharacter,
+                                      isGod: widget.isGod,
                                     );
                                   },
                                 ),
@@ -144,6 +147,7 @@ class _ExportDbViewState extends State<ExportDbView> {
                                       onUpdate: updateCharacter,
                                       onDelete: deleteCharacter,
                                       onImport: importCharacter,
+                                      isGod: widget.isGod,
                                     );
                                   },
                                 ),

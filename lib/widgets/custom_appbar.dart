@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:tekken_cheat_sheet/views/dev_views/dev_view.dart';
 import 'package:tekken_cheat_sheet/widgets/full_screen_button.dart';
 import 'package:window_manager/window_manager.dart';
 import '../constants/helper.dart';
@@ -23,11 +22,7 @@ PreferredSizeWidget customAppBar(
                   if (characterName == null ||
                       pageType == PageType.characterDetail) {
                     Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) => pageType == PageType.defaultDB
-                            ? const DevView()
-                            : const HomeView(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const HomeView()),
                     );
                     return;
                   }

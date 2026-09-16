@@ -22,8 +22,5 @@ enum PageType {
   stanceMoves,
 
   /// Database browser
-  dbBrowser,
-
-  /// Default database view
-  defaultDB,
+  dev,
 }
