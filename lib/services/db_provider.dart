@@ -1350,4 +1350,62 @@ class DBProvider {
       }
     });
   }
+
+  /// Update a single cell value in a table by primary key.
+  /// @param table table name
+  /// @param pkColumn primary key column name
+  /// @param pkValue primary key value
+  /// @param column column to update
+  /// @param value new value
+  /// @return Future<void>
+  Future<void> updateCell(
+    String table,
+    String pkColumn,
+    dynamic pkValue,
+    String column,
+    dynamic value,
+  ) async {
+    return _withErrorStorage(() async {
+      final db = await database;
+      await db.update(
+        table,
+        {column: value},
+        where: '"$pkColumn" = ?',
+        whereArgs: [pkValue],
+      );
+    });
+  }
+
+  /// Add a new column to a table.
+  /// @param table table name
+  /// @param columnName column name to add
+  /// @param columnType SQL type (TEXT, INTEGER, REAL, BLOB, NULL)
+  /// @param defaultValue optional default value for new column
+  /// @return Future<void>
+  Future<void> addColumn(
+    String table,
+    String columnName,
+    String columnType,
+    dynamic defaultValue,
+  ) async {
+    return _withErrorStorage(() async {
+      final db = await database;
+      String sql = 'ALTER TABLE "$table" ADD COLUMN "$columnName" $columnType';
+      if (defaultValue != null) {
+        sql += " DEFAULT '$defaultValue'";
+      }
+      await db.execute(sql);
+    });
+  }
+
+  /// Get column information for a table (name, type, notnull, default, pk).
+  /// @param table table name
+  /// @return Future<List<Map<String, dynamic>>>
+  Future<List<Map<String, dynamic>>> getTableInfo(String table) async {
+    return _withErrorStorage(() async {
+      final db = await database;
+      final pragma = await db.rawQuery("PRAGMA table_info('$table')");
+      return pragma;
+    });
+  }
 }

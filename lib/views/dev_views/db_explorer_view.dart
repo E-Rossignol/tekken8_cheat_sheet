@@ -29,6 +29,9 @@ class _DBExplorerViewState extends State<DBExplorerView> {
   /// Rows fetched for the selected table.
   List<Map<String, dynamic>> _rows = [];
 
+  /// Column information (type, notnull, default, pk).
+  List<Map<String, dynamic>> _columnInfo = [];
+
   /// Loading flag to show progress indicator while querying DB.
   bool _loading = true;
 
@@ -120,6 +123,176 @@ class _DBExplorerViewState extends State<DBExplorerView> {
     if (_selectedTable != null) await _loadTable(_selectedTable!);
   }
 
+  /// Edit a single cell value.
+  /// @param table table name
+  /// @param pkColumn primary key column name
+  /// @param pkValue primary key value
+  /// @param column column name to edit
+  /// @param currentValue current value of the cell
+  /// @return Future<void>
+  Future<void> _editCell(
+   String table,
+   String pkColumn,
+   dynamic pkValue,
+   String column,
+   dynamic currentValue,
+  ) async {
+   final controller = TextEditingController(text: currentValue?.toString() ?? '');
+   final ok = await showDialog<bool>(
+     context: context,
+     builder: (ctx) => AlertDialog(
+       title: Text('Éditer: $column'),
+       content: TextField(
+         controller: controller,
+         decoration: InputDecoration(
+           hintText: 'Nouvelle valeur',
+           border: OutlineInputBorder(),
+         ),
+         maxLines: null,
+       ),
+       actions: [
+         TextButton(
+           onPressed: () => Navigator.of(ctx).pop(false),
+           child: const Text('Annuler'),
+         ),
+         TextButton(
+           onPressed: () => Navigator.of(ctx).pop(true),
+           child: const Text('Sauvegarder'),
+         ),
+       ],
+     ),
+   );
+   if (ok != true) return;
+   try {
+     // Déterminer le type de la colonne pour la conversion
+     final colInfo = _columnInfo.firstWhere(
+       (c) => c['name'] == column,
+       orElse: () => {'type': 'TEXT'},
+     );
+     final type = (colInfo['type'] as String).toUpperCase();
+     dynamic newValue = controller.text;
+     if (type.contains('INTEGER')) {
+       newValue = int.tryParse(controller.text);
+     } else if (type.contains('REAL')) {
+       newValue = double.tryParse(controller.text);
+     }
+     await _db.updateCell(table, pkColumn, pkValue, column, newValue);
+     ScaffoldMessenger.of(context).showSnackBar(
+       const SnackBar(
+         content: Text('Valeur mise à jour'),
+         duration: Duration(seconds: 2),
+       ),
+     );
+     if (_selectedTable != null) await _loadTable(_selectedTable!);
+   } catch (e) {
+     ScaffoldMessenger.of(context).showSnackBar(
+       SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
+     );
+   }
+  }
+
+  /// Add a new column to the selected table.
+  /// @return Future<void>
+  Future<void> _addColumn() async {
+   if (_selectedTable == null) return;
+   final nameController = TextEditingController();
+   final defaultController = TextEditingController();
+   String selectedType = 'TEXT';
+   final types = ['TEXT', 'INTEGER', 'REAL', 'BLOB'];
+
+   final ok = await showDialog<bool>(
+     context: context,
+     builder: (ctx) => StatefulBuilder(
+       builder: (ctx, setState) => AlertDialog(
+         title: const Text('Ajouter une colonne'),
+         content: SingleChildScrollView(
+           child: Column(
+             mainAxisSize: MainAxisSize.min,
+             crossAxisAlignment: CrossAxisAlignment.stretch,
+             children: [
+               TextField(
+                 controller: nameController,
+                 decoration: InputDecoration(
+                   labelText: 'Nom de la colonne',
+                   border: OutlineInputBorder(),
+                 ),
+               ),
+               const SizedBox(height: 12),
+               DropdownButtonFormField<String>(
+                 value: selectedType,
+                 decoration: InputDecoration(
+                   labelText: 'Type',
+                   border: OutlineInputBorder(),
+                 ),
+                 items: types
+                     .map((t) => DropdownMenuItem(
+                           value: t,
+                           child: Text(t),
+                         ))
+                     .toList(),
+                 onChanged: (val) {
+                   if (val != null) {
+                     setState(() => selectedType = val);
+                   }
+                 },
+               ),
+               const SizedBox(height: 12),
+               TextField(
+                 controller: defaultController,
+                 decoration: InputDecoration(
+                   labelText: 'Valeur par défaut (optionnel)',
+                   border: OutlineInputBorder(),
+                 ),
+               ),
+             ],
+           ),
+         ),
+         actions: [
+           TextButton(
+             onPressed: () => Navigator.of(ctx).pop(false),
+             child: const Text('Annuler'),
+           ),
+           TextButton(
+             onPressed: () => Navigator.of(ctx).pop(true),
+             child: const Text('Ajouter'),
+           ),
+         ],
+       ),
+     ),
+   );
+   if (ok != true) return;
+   if (nameController.text.isEmpty) {
+     ScaffoldMessenger.of(context).showSnackBar(
+       const SnackBar(
+         content: Text('Le nom de la colonne est requis'),
+         backgroundColor: Colors.red,
+       ),
+     );
+     return;
+   }
+   try {
+     final defaultValue =
+         defaultController.text.isEmpty ? null : defaultController.text;
+     await _db.addColumn(
+       _selectedTable!,
+       nameController.text,
+       selectedType,
+       defaultValue,
+     );
+     ScaffoldMessenger.of(context).showSnackBar(
+       SnackBar(
+         content: Text('Colonne "${nameController.text}" ajoutée'),
+         duration: const Duration(seconds: 2),
+       ),
+     );
+     if (_selectedTable != null) await _loadTable(_selectedTable!);
+   } catch (e) {
+     ScaffoldMessenger.of(context).showSnackBar(
+       SnackBar(content: ErrorMessage(), backgroundColor: Colors.red),
+     );
+   }
+  }
+
   /// Reset the entire database by deleting the file and reinitializing.
   /// @return Future<void>
   Future<void> _resetDatabase() async {
@@ -172,9 +345,20 @@ class _DBExplorerViewState extends State<DBExplorerView> {
       setState(() {
         _columns = [];
         _rows = [];
+        _columnInfo = [];
         _loading = false;
       });
     }
+  }
+
+  Future<void> _rebuild() async {
+    await DBProvider.instance.rebuildMyCharacters();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Database rebuilt successfully!'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   /// Load column information and rows for a specific table.
@@ -211,6 +395,7 @@ class _DBExplorerViewState extends State<DBExplorerView> {
     setState(() {
       _columns = cols;
       _rows = rows;
+      _columnInfo = pragma;
       _loading = false;
     });
   }
@@ -233,6 +418,11 @@ class _DBExplorerViewState extends State<DBExplorerView> {
                   ),
                 ),
                 const Spacer(),
+                IconButton(
+                  onPressed: _rebuild,
+                  icon: const Icon(Icons.build, color: Colors.white70),
+                  tooltip: 'Rebuild database',
+                ),
                 IconButton(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh, color: Colors.white70),
@@ -308,13 +498,23 @@ class _DBExplorerViewState extends State<DBExplorerView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Table: $_selectedTable',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Text(
+                'Table: $_selectedTable',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: _addColumn,
+                icon: const Icon(Icons.add),
+                label: const Text('Ajouter colonne'),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -344,10 +544,26 @@ class _DBExplorerViewState extends State<DBExplorerView> {
                       return DataCell(
                         Container(
                           constraints: const BoxConstraints(maxWidth: 240),
-                          child: Text(
-                            v?.toString() ?? 'NULL',
-                            style: const TextStyle(color: Colors.white70),
-                            overflow: TextOverflow.ellipsis,
+                          child: GestureDetector(
+                            onTap: () {
+                              final pkValue = r.containsKey(pkColumn)
+                                  ? r[pkColumn]
+                                  : null;
+                              if (pkValue != null) {
+                                _editCell(
+                                  _selectedTable!,
+                                  pkColumn,
+                                  pkValue,
+                                  c,
+                                  v,
+                                );
+                              }
+                            },
+                            child: Text(
+                              v?.toString() ?? 'NULL',
+                              style: const TextStyle(color: Colors.white70),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       );
@@ -390,7 +606,7 @@ class _DBExplorerViewState extends State<DBExplorerView> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${_rows.length} ligne(s) affichées (limité)',
+            '${_rows.length} ligne(s) affichées (limité)\nCliquez sur une cellule pour l\'éditer',
             style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
         ],
