@@ -4,8 +4,8 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   auto_updater_windows
-  cloud_firestore
   firebase_core
+  cloud_firestore
   screen_retriever_windows
   window_manager
 )

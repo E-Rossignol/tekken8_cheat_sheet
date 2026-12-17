@@ -536,23 +536,30 @@ class _CheatSheetViewState extends State<CheatSheetView> {
                                   autofocus: true,
                                   decoration: InputDecoration(
                                     hintText: !_searchUseInput
-                                        ? 'Ex: "low poke"'
-                                        : 'Ex: "df1/4"',
+                                        ? 'Ex: "df1 4"'
+                                        : 'Ex: "low poke"',
                                     border: InputBorder.none,
                                     isDense: true,
                                   ),
                                   onChanged: (value) {
                                     final q = value.toLowerCase();
+                                    String tmp = q
+                                        .replaceAllMapped(
+                                          RegExp(r'(df|db|ub|uf|d|f|b|u)(\d+)'),
+                                          (match) =>
+                                              '${match.group(1)}/${match.group(2)}',
+                                        )
+                                        .replaceAll(RegExp(r'\s+'), '/');
                                     final field = _searchUseInput
-                                        ? 'inputs'
-                                        : 'remark';
+                                        ? 'remark'
+                                        : 'inputs';
                                     setState(() {
                                       _keyMoves = _allKeyMoves
                                           .where(
                                             (m) => (m[field] ?? '')
                                                 .toString()
                                                 .toLowerCase()
-                                                .contains(q),
+                                                .contains(tmp),
                                           )
                                           .toList();
                                     });
@@ -567,7 +574,7 @@ class _CheatSheetViewState extends State<CheatSheetView> {
                                   Row(
                                     children: [
                                       const Text(
-                                        'remark',
+                                        'input',
                                         style: TextStyle(fontSize: 12),
                                       ),
                                       Switch(
@@ -593,7 +600,7 @@ class _CheatSheetViewState extends State<CheatSheetView> {
                                         },
                                       ),
                                       const Text(
-                                        'input',
+                                        'remark',
                                         style: TextStyle(fontSize: 12),
                                       ),
                                     ],
