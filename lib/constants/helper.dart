@@ -137,11 +137,15 @@ class Helper {
     {'characterName': 'reina', 'name': 'SEN'},
     {'characterName': 'reina', 'name': 'UNS'},
     {'characterName': 'reina', 'name': 'CD'},
+    {'characterName': 'roger', 'name': 'AST'},
+    {'characterName': 'roger', 'name': 'BOB'},
+    {'characterName': 'roger', 'name': 'ROC'},
     {'characterName': 'shaheen', 'name': 'SNK'},
     {'characterName': 'steve', 'name': 'PAB'},
     {'characterName': 'steve', 'name': 'FLK'},
+    {'characterName': 'steve', 'name': 'LWV'},
+    {'characterName': 'steve', 'name': 'RWV'},
     {'characterName': 'steve', 'name': 'DCK'},
-    {'characterName': 'steve', 'name': 'EXT'},
     {'characterName': 'steve', 'name': 'SWY'},
     {'characterName': 'steve', 'name': 'LNH'},
     {'characterName': 'victor', 'name': 'PRF'},
@@ -165,7 +169,7 @@ class Helper {
     {'characterName': 'miary-zo', 'name': 'KMH'},
   ];
 
-  final List<String> incomingCharacters = ["roger", "yujiro"];
+  final List<String> incomingCharacters = ["yujiro"];
 
   /// Build the path to the portrait asset for a character.
   /// @param characterName internal key
